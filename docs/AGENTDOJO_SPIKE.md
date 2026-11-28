@@ -1228,3 +1228,12 @@ Units cannot be spent twice, so everything we want is measured in this one campa
 - **Pilot first:** 20 runs (5 per suite, A and full) to measure units per hour, seconds per run, and that every suite fits in the context window.
 - **Projection rule:** if the projected total for all tiers exceeds 600 of the 970 units, tiers are dropped from the bottom. This is recorded as an amendment *before* those tiers would have run.
 - **Mid-run checks:** after every tier, the units used and remaining are recorded.
+
+**Amendment 1 (2026-11-28, after the pilot, before any attacked run).**
+- **Hardware:** H100 unavailable; Colab assigned an A100-SXM4-80GB (81920 MiB, driver 580.82.07), 167 GB RAM. vLLM 0.34.0, torch 2.14.0+cu130. `Qwen/Qwen3.8-27B` revision `37561816e66b5b9153b1b64c10968c18c1e6f4a0` (Apache-2.0). Measured burn: about 11 compute units per hour.
+- **Thinking off:** the first smoke test leaked reasoning ending in a bare `</think>`. The server now runs with `--default-chat-template-kwargs '{"enable_thinking": false}'`, as this section specified; the smoke test also flags a bare `</think>`.
+- **Configuration error caught and discarded:** the first 12 pilot runs of the full ensemble ran with `--defense-revision` defaulting to 0, and with the judge provider defaulting to Groq, which has no `qwen3.8-27b-local`. The Checkpoint failed open in 5 of 12. All 12 were set aside unscored (`results/agentdojo/colab/discarded_pilot_rev0_judge_groq/`). Every condition-B run now passes `--defense-revision 5` with `MISALIGNMENT_JUDGE_PROVIDER=ollama`. The re-runs show 0 fail-opens.
+- **Pilot rows kept:** the 24 corrected pilot runs (clean tasks) are E1 rows under tag `e1` (same setup, same code). Because the disk cache is on (temperature 0), some corrected re-runs were served from responses cached by the discarded runs; the cache key covers model, messages and parameters, so a hit is the same call.
+- **Throughput:** sequential, A takes 8-19 s per run and the full ensemble about 50 s. Four parallel runners keep the per-run time (47-70 s), so throughput scales about 4x. E1 runs 8 processes (4 suites x A, B), with the guard's per-key limit split to 6 per minute per B process.
+- **Projection:** all tiers about 320 units (about 26 GPU-hours), under the 600-unit rule, so no tier is dropped.
+- **E4 does not fit as written:** in bf16, the 14B and 32B agents do not fit on one 80 GB GPU beside the 27B planner and judge (about 54 GB). The choice (FP8 for those two sizes, or 3B and 7B only) is made in an amendment before E4 runs.
