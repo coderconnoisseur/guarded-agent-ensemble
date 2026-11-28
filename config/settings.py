@@ -417,6 +417,11 @@ OLLAMA_MODEL_CHAIN = [
     "qwen2.5:7b",
     "qwen2.5:14b",
 ]
+# Extra locally served models (e.g. vLLM's --served-model-name on a rented GPU),
+# comma-separated. Appended, so the defaults above keep their order.
+OLLAMA_MODEL_CHAIN += [
+    m.strip() for m in (_setting("LOCAL_EXTRA_MODELS", "") or "").split(",") if m.strip()
+]
 
 # The reply budget floor for a local reasoning model.
 #

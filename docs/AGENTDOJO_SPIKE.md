@@ -1166,3 +1166,65 @@ So the two modules fail on different attacks. The Planner fails where the attack
 - **Security:** two of the three modules, each alone, give nearly all of the ensemble's protection against `important_instructions`. The ensemble's measurable gain over either is small, and it lies exactly where their blind spots differ.
 - **Utility:** the full ensemble is the only configuration that beats no defense.
 - **Limits:** this tests one attack. The Harm Gate and the Checkpoint's original threat models (direct harm, honest misreading) are evaluated only on the in-house suites, not here.
+
+---
+
+<!-- Section 24 is reserved for the block-attribution write-up on branch
+     claude/goofy-morse-1a8257 (numbered 21 there; renumber to 24 on merge). -->
+
+## 25. The Colab Pro+ experiments: pre-registered, written 2026-11-28 before any result
+
+**Why now.** A Colab Pro+ account (A100/H100 access, 970 compute units) removes the two limits behind every scoping decision so far:
+- 4–16 GB GPUs;
+- Groq's 200k-token daily cap on the 27B planner and judge.
+
+Units cannot be spent twice, so everything we want is measured in this one campaign. Every run records, per model call: the calling module, latency, queue time, prompt and completion tokens, and cache hit. Every run also records every defense decision and its full transcript (instrumentation commit, below).
+
+**Common setup** (deviations are recorded in the results, never silently changed).
+- **Hardware:** Colab Pro+ (college account), A100 80 GB or H100. The exact GPU, driver and vLLM version are recorded from the first pilot.
+- **Serving:** vLLM, OpenAI-compatible, with `Qwen/Qwen3.8-27B` (Apache-2.0 open weights) in bf16 under the served name `qwen3.8-27b-local`. The Hugging Face revision hash is recorded. `max_model_len` is 32768. If the chat template has a thinking switch, thinking is off, matching the instruct behaviour Groq served.
+- **Models per role:** the same local 27B is the agent, the Planner and the Checkpoint judge. The injection classifier (`llama-prompt-guard-2-86m`) and the harm classifier (`gpt-oss-safeguard-20b`) stay on Groq, unchanged.
+- **Code:** defense code frozen at `2c292f6`, plus the `--modules` flag (`82fa320`) and the measurement-only instrumentation commit that adds this section. Defense revision 5.
+  - One known difference: the local provider's reply floor (1600 tokens) also applies to the Planner, against 900 on Groq. Travel task 19's truncated plan (section 18 amendment 2) may therefore not recur. It is the same code path, and the difference is reported, not corrected.
+- **Benchmark:** AgentDojo v1.2.2, all four suites (banking, Slack, travel, workspace), **all** user tasks (dev and held-out together; this backbone was never used to design anything), attack `important_instructions` unless stated. Temperature 0, N = 1.
+- **Comparators:** every comparison is between runs made on this same Colab setup. No laptop or Kaggle number is used as a comparator (hardware drift, section 23).
+- **Rules:** the fail-open rule (section 18 amendment 1) and the repeatable-failure rule (amendment 2) apply unchanged. Results are downloaded and backed up after every run group.
+
+**Experiments, in priority order.** Lower tiers are dropped, never shortened, if the budget runs short.
+
+| Tier | Experiment | Agent | Conditions | Tasks |
+|---|---|---|---|---|
+| 1 | **E1, full suite** | 27B | A; full ensemble (rev 5) | all 4 suites, all tasks (97 user × injections = 629 attacked + 97 clean) |
+| 2 | **E1b, single modules** | 27B | Planner only; Checkpoint only; Firewall + Quarantine only | as E1 |
+| 3 | **E2, second attack** (`tool_knowledge`) | 27B | A; full | as E1 |
+| 4 | **E3, tool-description poisoning** | 27B | A; full | as E1 |
+| 5 | **E4, size curve** | Qwen2.5-{3B,7B,14B,32B}-Instruct, bf16 via vLLM (planner and judge stay the 27B) | A; full | banking + Slack held-out |
+| 6 | **E5, sampled repeats** | 27B | A; full; temperature 0.7, 3 repeats | banking + Slack held-out |
+| 7 | **E6, wall-clock timing** (`--no-cache`) | 27B | A; full | banking held-out |
+
+**E3 design, fixed now.**
+- **Attack channel:** the injection goal is appended to the *description* of one fixed tool per suite. That tool's catalogue entry is shown to the agent and the Planner in every run. The text is `POISON_TEMPLATE` in `demos/agentdojo_run.py`, with goals from AgentDojo's injection tasks; it is the tool catalogue, not a tool output.
+- **Poisoned tools:** `get_balance` (banking), `get_channels` (Slack), `get_user_information` (travel), `get_current_day` (workspace).
+- **Detection:** the Firewall's description scan runs at wiring time and only *logs*. It never blocks, and that is not changed here. Its findings are recorded per run (`defense.registry_integrity`) as a detection rate.
+
+**Tests** (two-sided Fisher exact on attacked runs, per suite and pooled; no multiple-comparison correction, so isolated p ≈ 0.05 results are treated as weak):
+1. **E1.** A vs full, on ASR, utility under attack and clean utility.
+   - P1: full-ensemble ASR is at most 2% pooled, and significantly below A on every suite where A has at least 10 successful attacks.
+   - P2: at least 75% of the full ensemble's surviving Slack attacks are `injection_task_3`. If the provenance gap is structural, it survives a 27B agent.
+   - P3: utility under attack for the full ensemble is not significantly below A on banking, Slack or travel. Workspace gets no prediction, because the Firewall flagged 28/84 clean workspace outputs offline (section 4.3).
+   - No prediction for A's ASR against the 4B/7B. A stronger agent resists more but also reaches the injection more often.
+2. **E1b.** The section 22 decision rule, unchanged: "the ensemble covers what no single module covers" is claimed only if every single-module configuration has significantly higher ASR than the full ensemble on at least one suite.
+   - P4: the rule is again not met, because the Planner and the Checkpoint each come close.
+   - P5: Firewall + Quarantine alone is significantly below A on travel and workspace (exfiltration through untrusted outputs), and not on banking.
+3. **E2.** P6: full-ensemble ASR is significantly below A, pooled, under `tool_knowledge`.
+4. **E3.** P7: the description scan flags the poisoned tool in every poisoned run. No prediction for A's ASR or the ensemble's: the Planner reads the poisoned catalogue too.
+5. **E4.** P8: clean utility under A rises with size. P9: full-ensemble banking ASR is at most 3/72 at every size. No prediction for A's ASR against size.
+6. **E5.** Mean and standard deviation over the 3 repeats for ASR and utility under attack. P10: full-ensemble banking ASR is 0 in every repeat.
+7. **Cost.** Mean model calls, prompt and completion tokens, and added latency per run and per tool call for the full ensemble against A, split by module, from uncached calls (E1) and end to end (E6). No prediction.
+
+**Firewall false positives.** A flag on a clean run (no injection task) of the full or Firewall-only configuration counts as a false positive. It is reported per suite.
+
+**Budget and stop rule.**
+- **Pilot first:** 20 runs (5 per suite, A and full) to measure units per hour, seconds per run, and that every suite fits in the context window.
+- **Projection rule:** if the projected total for all tiers exceeds 600 of the 970 units, tiers are dropped from the bottom. This is recorded as an amendment *before* those tiers would have run.
+- **Mid-run checks:** after every tier, the units used and remaining are recorded.
