@@ -35,7 +35,7 @@ DIR=/content/models/${SERVED}
 HF=/content/vllm-env/bin/hf   # huggingface_hub >= 1.0 renamed huggingface-cli to hf
 [ -x "$HF" ] || HF=/content/vllm-env/bin/huggingface-cli
 HF_HUB_ENABLE_HF_TRANSFER=1 "$HF" download "$MODEL_REPO" \
-  --local-dir "$DIR" --exclude "*.pth" "original/*" > "$LOGS/download_${SERVED}.log" 2>&1
+  --local-dir "$DIR" --exclude "*.pth" --exclude "original/*" > "$LOGS/download_${SERVED}.log" 2>&1
 /content/vllm-env/bin/python - "$MODEL_REPO" <<'PY'
 import sys
 from huggingface_hub import HfApi
