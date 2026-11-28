@@ -19,3 +19,6 @@ Config every condition-B run needs: `--defense-revision 5`, env `MISALIGNMENT_JU
 ## E1b (started 2026-11-28 23:48)
 E1 is complete (2092 runs, local in `results/agentdojo/colab/`, analysed in spike doc section 25 amendment 2).
 E1b runs from `scripts/colab/` copied to /content: `e1b.sh <suite> <planner|misalignment|firewall,quarantine>`, `watchdog_e1b.sh`, `launch_e1b.sh`. Logs `e1b_<suite>_<modules with + for ,>.log`; results `*_rev5_mod-*_e1b.json`; backup `/content/e1b_backup.zip` every 10 min. Expected 1046 rows per configuration (3138 total). The runtime needs the key cell run first (GROQ key for the Firewall's prompt guard).
+
+## Paused 2026-11-29 01:25
+E1b complete (3138 runs, local in `results/agentdojo/colab/`, spike doc section 25 amendment 3). Runtime disconnected and deleted; 890.25 units left. Restarting needs the full setup: reconnect an A100 80GB, run the key cell, `bash scripts/colab_setup.sh` (uses the fixed local copy: push first or paste it in, since the pushed branch still has the old huggingface-cli line and no enable_thinking flag), then the next tier's scripts. The disk cache is gone, so later tiers start uncached. Next candidate: E3 (tool-description poisoning), after an amendment and the user's OK.
