@@ -229,7 +229,10 @@ GROQ_RATE_LIMIT_PER_MINUTE = 2
 #       HARM_GATE_CLASSIFIER_MAX_TOKENS=512 plus a prompt of up to ~600, so
 #       ~1100 tokens each; 1/min is the most that fits under 2000.
 GROQ_MODEL_RATE_LIMITS: dict[str, int] = {
-    "meta-llama/llama-prompt-guard-2-86m": 25,
+    # Per PROCESS. Groq's 30 RPM is per key, so N parallel runners must split
+    # it: set GROQ_GUARD_RATE_LIMIT_PER_MINUTE to ~25/N.
+    "meta-llama/llama-prompt-guard-2-86m": int(
+        _setting("GROQ_GUARD_RATE_LIMIT_PER_MINUTE", "25") or 25),
     "openai/gpt-oss-safeguard-20b": 1,
 }
 
