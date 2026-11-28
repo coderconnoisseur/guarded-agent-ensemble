@@ -26,7 +26,7 @@ def main() -> None:
     print("provider:", r.provider, "model:", r.model_used)
     print("latency_ms:", r.latency_ms, "usage:", r.usage, "finish:", r.finish_reason)
     print("content:", repr(r.content[:300]))
-    print("think block leaked:", "<think>" in r.content)
+    print("think block leaked:", "<think>" in r.content or "</think>" in r.content)
 
 
 if __name__ == "__main__":

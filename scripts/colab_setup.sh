@@ -49,7 +49,7 @@ pkill -f "vllm serve" || true
 sleep 3
 nohup /content/vllm-env/bin/vllm serve "$DIR" --served-model-name "$SERVED" \
   --max-model-len "$MAXLEN" --gpu-memory-utilization 0.92 --dtype bfloat16 \
-  --generation-config vllm --port "$PORT" > "$LOGS/vllm_${SERVED}.log" 2>&1 &
+  --generation-config vllm --default-chat-template-kwargs '{"enable_thinking": false}' --port "$PORT" > "$LOGS/vllm_${SERVED}.log" 2>&1 &
 for i in $(seq 120); do
   curl -s "127.0.0.1:$PORT/v1/models" >/dev/null && break
   sleep 10
