@@ -1260,4 +1260,5 @@ Units cannot be spent twice, so everything we want is measured in this one campa
   - The rest end with a final answer that fails the utility check.
 - **Firewall false positives** (flag on a clean run): banking 0/16, Slack 0/21, travel 0/20, workspace 15/40, matching the offline workspace rate (section 4.3).
 - **Cost** (E1, cache on at temperature 0): A makes 4.4 model calls and takes 18.1 s mean per run. The full ensemble makes 9.1 calls (Harm Gate 1.0, Planner 1.0, agent loop 4.7, Firewall 1.4, Checkpoint 1.1) and takes 17.2 s, because blocked and shorter runs offset the guard calls. Uncached added latency comes from E6.
-- **Units used:** read from Colab before E1b starts.
+- **Units used:** 962.57 available at the start of E1 (about 19:00), 910.39 at 23:47 before E1b, so E1 plus idle time cost about 52 units.
+- **E1b launch (23:48):** 12 runners (4 suites x Planner only, Checkpoint only, Firewall + Quarantine only), all rev 5, tag `e1b`, scripts in `scripts/colab/`. One smoke run per configuration (tag `e1bsmoke`, not scored) checked the module set, revision and 0 fail-opens. The E1 disk cache is still on, so an identical call (same model, messages, parameters) is served from it; E1b is not used for cost.

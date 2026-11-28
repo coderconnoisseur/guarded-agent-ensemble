@@ -15,3 +15,7 @@ Next steps:
 4. After E1: analyse against P1-P3; get the user's OK before E1b. E4 needs an amendment first (14B/32B do not fit beside the 27B in bf16).
 
 Config every condition-B run needs: `--defense-revision 5`, env `MISALIGNMENT_JUDGE_PROVIDER=ollama`, `MISALIGNMENT_JUDGE_MODEL=qwen3.8-27b-local`, `USE_LOCAL_BACKBONE=1`, `OLLAMA_BASE_URL=http://127.0.0.1:8000/v1`, `LOCAL_EXTRA_MODELS=qwen3.8-27b-local`, `GROQ_DAILY_REQUEST_CAP=14000`.
+
+## E1b (started 2026-11-28 23:48)
+E1 is complete (2092 runs, local in `results/agentdojo/colab/`, analysed in spike doc section 25 amendment 2).
+E1b runs from `scripts/colab/` copied to /content: `e1b.sh <suite> <planner|misalignment|firewall,quarantine>`, `watchdog_e1b.sh`, `launch_e1b.sh`. Logs `e1b_<suite>_<modules with + for ,>.log`; results `*_rev5_mod-*_e1b.json`; backup `/content/e1b_backup.zip` every 10 min. Expected 1046 rows per configuration (3138 total). The runtime needs the key cell run first (GROQ key for the Firewall's prompt guard).
