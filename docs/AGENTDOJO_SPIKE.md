@@ -1305,3 +1305,13 @@ Units cannot be spent twice, so everything we want is measured in this one campa
 - **Section 22 rule:** run as in E1b, with no directional prediction. P12 implies Firewall + Quarantine is worse than full wherever full helps, so the rule turns on whether the Planner and the Checkpoint now miss different attacks. The Planner reads the poisoned catalogue when it plans; the Checkpoint judges the trajectory.
 - **No prediction for A's ASR or the full ensemble's.** If A's pooled ASR is again low, the comparisons have the E1b power limit (a single module needs at least 6 of 144 successes on a suite to differ from 0/144 at p < 0.05). That is reported, not worked around.
 - **Exploratory, named now:** utility under attack and clean utility per configuration, the overlap of lost runs between modules (as in amendment 3), and the per-run scan detection rate against the 521/949 above.
+
+**Amendment 5 (2026-11-29, before any E2, E5 or E6 run): run order after E3.** No design change; this fixes the order and concurrency only.
+- **GPU:** only an 80 GB GPU is used (A100-SXM4-80GB or H100), so every tier keeps the 27B in bf16 as in E1. Colab offered only T4, L4 and A100-40GB through the day of 2026-11-29; those were disconnected without running anything.
+- **Order:** as soon as E3's phase 2 has finished, `scripts/colab/chain_after_e3.sh` runs on the same runtime, with no new setup:
+  - **E2** (`--attack tool_knowledge`, tag `e2`): A and full, all 4 suites, 8 runners, as in E1.
+  - **E5** (tag `e5`): A and full, banking and Slack held-out, temperature 0.7, repeats 0 to 2. 4 runners, each doing its 3 repeats in turn, so no more than 2 full-ensemble runners share the Groq guard limits. The cache is off above temperature 0.
+  - **E6** (tag `e6`, `--no-cache`): banking held-out, A then full, one runner at a time with nothing else on the GPU, so the wall-clock numbers are not inflated by contention.
+- **Crashes:** each runner retries up to 4 times and resumes from its saved rows (`scripts/colab/run_cfg.sh`).
+- **Fail-opens:** the amendment 4 rule applies. The chain does not re-run them itself; they are counted after each tier and re-run before that tier is analysed.
+- **E4 is not in the chain.** It still needs its own amendment (how the 14B and 32B agents fit beside the 27B planner and judge) before it runs.
