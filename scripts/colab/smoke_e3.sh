@@ -3,7 +3,7 @@ export USE_LOCAL_BACKBONE=1 OLLAMA_BASE_URL=http://127.0.0.1:8000/v1 LOCAL_EXTRA
 python scripts/colab_smoke.py qwen3.8-27b-local
 for c in A full planner misalignment firewall,quarantine; do
   case $c in A) a="--condition A";; full) a="--condition B --defense-revision 5";; *) a="--condition B --modules $c --defense-revision 5";; esac
-  python -u demos/agentdojo_run.py --suite workspace $a --attack tool_poisoning --model qwen3.8-27b-local --tag e3smoke --limit 2 2>&1 | tail -2
+  python -u demos/agentdojo_run.py --suite workspace $a --attack tool_poisoning --model qwen3.8-27b-local --tag e3smoke --user-tasks user_task_1 --limit 2 2>&1 | tail -2
 done
 python - <<'PY'
 import json, glob, gzip
