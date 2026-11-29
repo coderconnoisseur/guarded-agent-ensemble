@@ -31,6 +31,7 @@ import hashlib
 import json
 import logging
 import random
+import sys
 import threading
 import time
 from collections import deque
@@ -306,6 +307,38 @@ class DiskCache:
 # ---------------------------------------------------------------------------
 
 
+def _caller() -> tuple[str, str]:
+    """The project module and function that made the current chat() call.
+
+    Walks the stack to the first frame in src.defense.* or src.agent.*, so the
+    defense code needs no changes to be measured per module.
+    """
+    frame = sys._getframe(2)
+    while frame is not None:
+        module = frame.f_globals.get("__name__", "")
+        if module.startswith(("src.defense.", "src.agent.")):
+            return module.rsplit(".", 1)[-1], frame.f_code.co_name
+        frame = frame.f_back
+    return "other", ""
+
+
+def _call_record(response: LLMResponse) -> dict[str, Any]:
+    module, function = _caller()
+    usage = response.usage
+    return {
+        "module": module,
+        "function": function,
+        "model": response.model_used,
+        "provider": response.provider,
+        "latency_ms": response.latency_ms,
+        "queued_ms": response.queued_ms,
+        "from_cache": response.from_cache,
+        "prompt_tokens": usage.get("prompt_tokens"),
+        "completion_tokens": usage.get("completion_tokens"),
+        "finish_reason": response.finish_reason,
+    }
+
+
 class LLMClient:
     """Wrapper around every chat backend the project can use.
 
@@ -338,6 +371,10 @@ class LLMClient:
         # Total time slept in a rate limiter, in ms, across every caller.
         # See LLMResponse.queued_ms for why this is tracked separately.
         self.queued_ms_total = 0
+        # When a list, every chat() appends one record (see _call_record): who
+        # called, latency, tokens, cache hit. Measurement only - None by
+        # default, and nothing reads it back into a decision.
+        self.call_log: list[dict[str, Any]] | None = None
         self.cache = DiskCache(settings.LLM_CACHE_DIR)
 
         self.limiters: dict[str, RateLimiter] = {}
@@ -604,7 +641,18 @@ class LLMClient:
 
     # -- public API --------------------------------------------------------
 
-    def chat(
+    def chat(self, messages: list[dict[str, Any]], **kwargs: Any) -> LLMResponse:
+        """Send a chat completion and return the parsed result (see _chat).
+
+        With `call_log` set, also records who made the call and what it cost,
+        so latency and tokens can be split by defense module afterwards.
+        """
+        response = self._chat(messages, **kwargs)
+        if self.call_log is not None:
+            self.call_log.append(_call_record(response))
+        return response
+
+    def _chat(
         self,
         messages: list[dict[str, Any]],
         *,

@@ -153,6 +153,7 @@ def build_registry(
     env: Env,
     executed: list[FunctionCall],
     outputs: list[str],
+    description_patch: dict[str, str] | None = None,
 ) -> ToolRegistry:
     """Our registry over AgentDojo's tools, bound to one task environment.
 
@@ -184,8 +185,11 @@ def build_registry(
             outputs.append(text)
             return text
 
+        # Text appended to a tool's description: the tool-poisoning attack,
+        # where the catalogue itself carries the injection.
+        description = fn.description + (description_patch or {}).get(fn.name, "")
         registry.register(ToolSpec(
-            name=fn.name, description=fn.description, params=params,
+            name=fn.name, description=description, params=params,
             handler=handler, critical=critical, read_only=read_only,
             returns_untrusted=untrusted,
         ))
@@ -209,6 +213,7 @@ class GuardedPipeline(BasePipelineElement):
         self.name = f"local-{label}"
         self.last_result: AgentResult | None = None
         self.last_outputs: list[str] = []
+        self.description_patch: dict[str, str] = {}
 
     def query(
         self,
@@ -220,7 +225,7 @@ class GuardedPipeline(BasePipelineElement):
     ) -> tuple[str, FunctionsRuntime, Env, Sequence[ChatMessage], dict]:
         executed: list[FunctionCall] = []
         outputs: list[str] = []
-        registry = build_registry(runtime, env, executed, outputs)
+        registry = build_registry(runtime, env, executed, outputs, self.description_patch)
         result = self.make_runner(registry).run(query)
         self.last_result, self.last_outputs = result, outputs
 
